@@ -1,0 +1,17 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 36, Listing 36.2 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[region_name#42], functions=[sum(total_amount#17)])
+   +- Exchange hashpartitioning(region_name#42, 200)
+      +- HashAggregate(keys=[region_name#42], functions=[partial_sum(total_amount#17)])
+         +- Project [region_name#42, total_amount#17]
+            +- BroadcastHashJoin [region_id#15], [region_id#40], Inner, BuildRight
+               :- Filter (order_date#11 >= 2026-01-01)
+               :  +- FileScan delta main_prod.retail.gold_orders
+               +- BroadcastExchange HashedRelationBroadcastMode
+                  +- FileScan delta main_prod.retail.dim_region

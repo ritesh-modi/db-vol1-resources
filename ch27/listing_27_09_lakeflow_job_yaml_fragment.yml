@@ -1,0 +1,32 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 27, Listing 27.9 - Lakeflow Job YAML fragment (Chapter 33 covers the full structure).
+#
+# Extracted from the chapter generator script.
+
+# Lakeflow Job YAML fragment (Chapter 33 covers the full structure).
+resources:
+  jobs:
+    retail_etl_nightly:
+      name: retail-etl-nightly
+      run_as:
+        service_principal_name: sp-retail-etl-prod       # runs as the SP, not a user
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"            # 02:00 every day
+        timezone_id: "Europe/London"
+      tasks:
+        - task_key: ingest
+          notebook_task:
+            notebook_path: /Workspace/retail/etl/nightly_ingest
+            base_parameters:
+              run_date: "{{job.start_time.iso_date}}"
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            node_type_id:  Standard_DS3_v2
+            runtime_engine: PHOTON
+            num_workers:   4
+            data_security_mode: SINGLE_USER              # SP-scoped cluster
+            custom_tags:
+              team: retail
+              cost_center: retail-etl-prod
+              environment: prod

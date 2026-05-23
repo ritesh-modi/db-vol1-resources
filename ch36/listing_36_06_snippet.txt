@@ -1,0 +1,30 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 36, Listing 36.6 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=true                   <-- AQE has finalised the plan
+
++- == Final Plan ==
+   *(3) HashAggregate(keys=[region_name#42], functions=[sum(total_amount#17)])
+   +- AQEShuffleRead coalesced                      <-- AQE dynamic coalesce
+      +- ShuffleQueryStage 2
+         +- Exchange hashpartitioning(region_name#42, 200)
+            +- *(2) HashAggregate (partial)
+               +- *(2) Project
+                  +- *(2) BroadcastHashJoin ...     <-- AQE promoted to broadcast
+                  :- Filter (order_date >= ...)
+                  :  +- FileScan delta gold_orders
+                  +- BroadcastExchange HashedRelationBroadcastMode
+                     +- Filter (is_active = true)
+                        +- FileScan delta dim_region
+
++- == Initial Plan ==
+   HashAggregate ...
+   +- Exchange hashpartitioning(..., 200)
+      +- HashAggregate (partial)
+         +- Project
+            +- SortMergeJoin ...                    <-- initial plan: sort-merge
+               ...

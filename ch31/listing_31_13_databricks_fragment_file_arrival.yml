@@ -1,0 +1,27 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 31, Listing 31.13 - databricksfragment for the file-arrival job.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml fragment for the file-arrival job.
+resources:
+  jobs:
+    retail_product_feed_ingest:
+      name: retail-product-feed-ingest
+      trigger:
+        file_arrival:
+          url: /Volumes/main/retail/landing/product_feed/
+          min_time_between_triggers_seconds: 3600  # at most once per hour
+          wait_after_last_change_seconds:   300    # wait 5 min after last file
+      tasks:
+        - task_key: ingest
+          notebook_task:
+            notebook_path: /Workspace/retail/etl/product_feed_ingest
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            node_type_id:  Standard_DS3_v2
+            num_workers:   1
+            data_security_mode: SINGLE_USER
+      run_as:
+        service_principal_name: sp-retail-etl-prod

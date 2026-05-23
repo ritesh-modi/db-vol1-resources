@@ -1,0 +1,22 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 35, Listing 35.7 - One-time configuration in the GitHub repository UI:
+#
+# Extracted from the chapter generator script.
+
+# One-time configuration in the GitHub repository UI:
+#
+# Settings > Environments > New environment > prod
+#   [x] Required reviewers: @retail-oncall-a, @retail-oncall-b, @retail-platform-lead
+#   [x] Wait timer: 0 minutes (or set 5 min for a cooldown)
+#   [x] Deployment branches and tags: Selected tags only
+#       Pattern: v*.*.*
+#   [x] Environment secrets:
+#       AZURE_CLIENT_ID_PROD = <sp-retail-ci-prod application id>
+#       SLACK_BOT_TOKEN      = <bot token with post-to #retail-prod>
+#   [x] Environment variables:
+#       DATABRICKS_HOST_PROD = https://adb-PROD_WORKSPACE.azuredatabricks.net
+#       SLACK_RETAIL_PROD_CHANNEL_ID = C0123456789
+#
+# The federated credential on the sp-retail-ci-prod SP must have
+# subject: repo:acme-corp/retail-analytics:environment:prod

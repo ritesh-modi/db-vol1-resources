@@ -1,0 +1,17 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 36, Listing 36.3 - From a notebook, the Spark UI is linked at the top of the cluster view:
+#
+# Extracted from the chapter generator script.
+
+# From a notebook, the Spark UI is linked at the top of the cluster view:
+#   Compute > (your cluster) > Apps > Spark UI
+#
+# Five tabs matter; the rest are cluster-admin territory.
+#
+# Jobs tab      : one row per "Spark job" (an action you triggered).
+#                 Each has a start time, duration, stages, tasks.
+# Stages tab    : one row per stage. Click into a stage to see per-task detail.
+# Storage tab   : cached RDDs and DataFrames. Mostly empty under Photon.
+# Executors tab : per-executor memory, disk, task count, GC time, failed tasks.
+# SQL tab       : one row per SQL query; similar to the Profile but rawer.

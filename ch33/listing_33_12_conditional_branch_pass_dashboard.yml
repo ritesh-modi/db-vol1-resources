@@ -1,0 +1,27 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.12 - Conditional branch: pass -> dashboard refresh, fail -> alert.
+#
+# Extracted from the chapter generator script.
+
+# Conditional branch: pass -> dashboard refresh, fail -> alert.
+tasks:
+  - task_key: quality_check
+    sql_task:
+      warehouse_id: "${resources.warehouses.retail_ops.id}"
+      query: {query_id: "${resources.queries.gold_sanity_check.id}"}
+
+  - task_key: dashboard_refresh
+    depends_on: [{task_key: quality_check}]
+    run_if: ALL_SUCCESS                     # only when quality passed
+    notebook_task:
+      notebook_path: /Workspace/retail/ops/refresh_dashboards
+
+  - task_key: alert_team
+    depends_on: [{task_key: quality_check}]
+    run_if: AT_LEAST_ONE_FAILED             # only when quality failed
+    notebook_task:
+      notebook_path: /Workspace/retail/ops/post_slack
+      base_parameters:
+        channel: "#retail-data-ops"
+        message: "Quality check FAILED for {{job.start_time.iso_date}}"

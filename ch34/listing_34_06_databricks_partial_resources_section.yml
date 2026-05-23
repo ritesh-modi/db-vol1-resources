@@ -1,0 +1,70 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 34, Listing 34.6 - databricks(partial: resources section only)
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml (partial: resources section only)
+
+resources:
+  jobs:
+    retail_nightly:
+      name: retail-nightly-pipeline
+      run_as:
+        service_principal_name: ${var.run_as_sp}
+
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: "Europe/London"
+
+      email_notifications:
+        on_failure: ["${var.notification_email}"]
+
+      job_clusters:
+        - job_cluster_key: shared_general
+          new_cluster:
+            spark_version:      16.4.x-scala2.13
+            node_type_id:       Standard_DS3_v2
+            num_workers:        4
+            runtime_engine:     PHOTON
+            data_security_mode: SINGLE_USER
+
+      tasks:
+        - task_key: ingest_bronze
+          job_cluster_key: shared_general
+          notebook_task:
+            notebook_path: src/notebooks/retail_nightly/ingest_bronze.py
+            base_parameters:
+              catalog:  ${var.catalog}
+              run_date: "{{job.start_time.iso_date}}"
+
+        - task_key: clean_silver
+          depends_on: [{task_key: ingest_bronze}]
+          job_cluster_key: shared_general
+          notebook_task:
+            notebook_path: src/notebooks/retail_nightly/clean_silver.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: aggregate_gold
+          depends_on: [{task_key: clean_silver}]
+          job_cluster_key: shared_general
+          notebook_task:
+            notebook_path: src/notebooks/retail_nightly/aggregate_gold.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: quality_check
+          depends_on: [{task_key: aggregate_gold}]
+          job_cluster_key: shared_general
+          sql_task:
+            file:
+              path: src/notebooks/quality/quality_check.sql
+            warehouse_id: ${var.warehouse_id}
+
+        - task_key: refresh_dashboards
+          depends_on: [{task_key: quality_check}]
+          run_if: ALL_SUCCESS
+          job_cluster_key: shared_general
+          notebook_task:
+            notebook_path: src/notebooks/retail_nightly/refresh_dashboards.py

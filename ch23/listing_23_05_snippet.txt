@@ -1,0 +1,35 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 23, Listing 23.5 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+retail-analytics/
+├── databricks.yml             # Declarative Automation Bundle (Chapter 34)
+├── README.md                  # what this repo does, how to run it
+├── src/                       # library code, plain .py modules
+│   ├── retail/
+│   │   ├── __init__.py
+│   │   ├── ingestion.py       # reusable readers (Auto Loader wrappers)
+│   │   ├── transforms.py      # business logic, pure functions
+│   │   └── udfs.py            # named UDFs registered to UC (Chapter 12)
+│   └── retail_ml/
+│       └── features.py        # feature engineering helpers (Chapter 47)
+├── jobs/                      # Lakeflow Job entry points (.py with cell markers)
+│   ├── daily_revenue.py
+│   └── monthly_rollup.py
+├── pipelines/                 # Lakeflow SDP pipelines (Chapter 32)
+│   └── retail_bronze_silver_gold.py
+├── notebooks/                 # exploration, NOT deployed to prod
+│   ├── discovery.py
+│   └── profiling.py
+├── conf/                      # per-target configuration
+│   ├── dev.yml
+│   ├── staging.yml
+│   └── prod.yml
+├── tests/                     # pytest unit tests against src/
+│   ├── test_ingestion.py
+│   └── test_transforms.py
+└── .github/
+    └── workflows/
+        └── ci.yml             # GitHub Actions CI/CD (Chapter 35)

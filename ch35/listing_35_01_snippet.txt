@@ -1,0 +1,44 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 35, Listing 35.1 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+retail-analytics/
+|-- databricks.yml               # the bundle (Chapter 34 subject)
+|-- README.md                    # what this repo does, how to deploy
+|-- .gitignore                   # excludes .databrickscfg, .env, .venv/, __pycache__/, *.tfstate
+|-- pyproject.toml               # build config, pinned dev deps (ruff, pytest, databricks-sdk)
+|-- requirements.txt             # runtime deps the bundle uploads
+|
+|-- src/
+|   |-- notebooks/               # notebooks deployed as workspace files
+|   |   |-- retail_nightly/
+|   |   |   |-- ingest_bronze.py
+|   |   |   |-- clean_silver.py
+|   |   |   |-- aggregate_gold.py
+|   |   |   |-- refresh_dashboards.py
+|   |   |-- quality/
+|   |       |-- quality_check.sql
+|   |-- retail/                  # importable Python package, unit-testable
+|       |-- __init__.py
+|       |-- transformations.py   # pure functions notebooks call into
+|       |-- schemas.py
+|
+|-- tests/                       # pytest suite; runs in every workflow
+|   |-- unit/
+|   |   |-- test_transformations.py
+|   |   |-- test_schemas.py
+|   |-- integration/
+|   |   |-- test_end_to_end.py   # requires a live dev workspace
+|
+|-- .github/
+|   |-- workflows/
+|       |-- pr-validate.yml      # runs on pull_request
+|       |-- deploy-staging.yml   # runs on push to main
+|       |-- deploy-prod.yml      # runs on tag v*.*.*
+|   |-- CODEOWNERS               # who must approve PRs touching which paths
+|
+|-- docs/
+|   |-- architecture.md          # data-flow diagrams, contracts
+|   |-- runbook.md               # how to rollback, who to page

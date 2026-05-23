@@ -1,0 +1,28 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 36, Listing 36.24 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+-- A cost-vs-speed decision table for a real tuning call.
+-- Current: D4 (4-core) workers x 8 = 32 cores. Query takes 40 min.
+-- $6/hour cluster x (40/60) = $4.00 per run.
+
+-- Option A: move to E4 (memory-heavy). Same core count.
+--   Cluster: $8/hour (E-series premium). Spill drops; query runs 22 min.
+--   $8 x (22/60) = $2.93. Saves $1.07 per run. Net win.
+
+-- Option B: double worker count from 8 to 16.
+--   Cluster: $12/hour. Work is balanced; query runs 24 min.
+--   $12 x (24/60) = $4.80. Costs $0.80 MORE per run. Net loss.
+
+-- Option C: add Liquid Clustering on join keys.
+--   Cluster: $6/hour (same). File pruning cuts scan time; query runs 14 min.
+--   $6 x (14/60) = $1.40. Saves $2.60 per run. Biggest win.
+--   One-time OPTIMIZE cost: $20; pays back in 8 runs.
+
+-- Option D: precompute into a materialized view that refreshes nightly.
+--   Query now reads the MV in seconds: 0.1 min cluster cost ~ $0.01.
+--   MV refresh: 20 minutes at $6/hour = $2. Amortised across readers:
+--   if the MV has 50 readers a day, per-reader cost is $0.04.
+--   Biggest win by far when readership is high.

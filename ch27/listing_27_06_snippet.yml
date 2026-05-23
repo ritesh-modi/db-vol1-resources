@@ -1,0 +1,41 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 27, Listing 27.6 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+name: Deploy retail-etl bundle to staging
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write       # enable GitHub OIDC token minting
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Azure with federated credentials (no client secret)
+        uses: azure/login@v2
+        with:
+          client-id:      \${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id:      \${{ secrets.AZURE_TENANT_ID }}
+          subscription-id:\${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          # no client-secret, the federated credential on the Entra app
+          # registration trusts GitHub OIDC tokens from this repo + branch.
+
+      - name: Install Databricks CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Deploy bundle to staging
+        env:
+          DATABRICKS_HOST:       \${{ secrets.DATABRICKS_HOST_STAGING }}
+          DATABRICKS_AUTH_TYPE:  azure-cli           # reuse the az login context
+        run: |
+          databricks bundle deploy --target staging

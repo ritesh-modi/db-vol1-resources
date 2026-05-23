@@ -1,0 +1,26 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.24 - extracted listing
+#
+# Fragment: paste this under a job resource (e.g. `resources.jobs.<name>:`)
+# in your databricks.yml bundle file. Indentation has been normalized so
+# the fragment parses standalone as YAML.
+
+email_notifications:
+  on_success:
+    - retail-stakeholders@retailco.com
+  on_failure:
+    - retail-oncall@retailco.com
+  no_alert_for_skipped_runs: true
+
+webhook_notifications:
+  on_failure:
+    - id: "${resources.notification_destinations.pagerduty_retail.id}"
+  on_duration_warning_threshold_exceeded:
+    - id: "${resources.notification_destinations.slack_retail_ops.id}"
+
+health:
+  rules:
+    - metric: RUN_DURATION_SECONDS
+      op: GREATER_THAN
+      value: 10800                            # 3 hours warning

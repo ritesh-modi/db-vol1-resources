@@ -1,0 +1,21 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.8 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+- task_key: dbt_retail_gold
+  depends_on: [{task_key: refresh_silver}]
+  dbt_task:
+    project_directory: ./dbt_retail
+    commands:
+      - "dbt deps"
+      - "dbt seed    --target prod"
+      - "dbt run     --target prod --models tag:gold"
+      - "dbt test    --target prod --models tag:gold"
+    warehouse_id:      "${resources.warehouses.retail_ops.id}"
+    profiles_directory: ./dbt_retail/profiles
+    schema:            retail_gold
+  libraries:
+    # dbt-databricks adapter must be installed as a task library.
+    - pypi: {package: "dbt-databricks==1.8.3"}

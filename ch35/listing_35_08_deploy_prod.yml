@@ -1,0 +1,90 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 35, Listing 35.8 - .github/workflows/deploy-prod
+#
+# Extracted from the chapter generator script.
+
+# .github/workflows/deploy-prod.yml
+# Fires on any tag matching v*.*.*. The environment rule requires manual
+# approval before any job step runs.
+
+name: Deploy to production
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+
+  deploy:
+    name: gated production deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: prod
+      url:  ${{ vars.DATABRICKS_HOST_PROD }}    # shown in the gate UI for context
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure OIDC login
+        uses: azure/login@v2
+        with:
+          client-id:       ${{ secrets.AZURE_CLIENT_ID_PROD }}
+          tenant-id:       ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install Databricks CLI
+        run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Validate
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_PROD }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: databricks bundle validate --target prod
+
+      - name: Preview (the diff humans sign off on)
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_PROD }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: databricks bundle deploy --target prod --preview
+
+      - name: Record pre-deploy SHA for rollback
+        run: |
+          # Fetch the currently-deployed bundle SHA from the workspace state.
+          PREVIOUS_SHA=$(databricks bundle summary --target prod --output json \
+              | jq -r '.deployment.bundle_version // "none"')
+          echo "PREVIOUS_SHA=${PREVIOUS_SHA}" >> $GITHUB_ENV
+          echo "Rollback point: ${PREVIOUS_SHA}"
+
+      - name: Deploy
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_PROD }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: databricks bundle deploy --target prod
+
+      - name: Verify the deployed Job is healthy
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_PROD }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: |
+          # Confirm the Job resource now exists and its next scheduled run is queued.
+          databricks jobs get $(
+              databricks bundle summary --target prod --output json \
+                  | jq -r '.resources.jobs.retail_nightly.id'
+          ) \
+              | jq -e '.settings.schedule.pause_status == "UNPAUSED"'
+
+      - name: Slack notify prod channel
+        if: always()
+        uses: slackapi/slack-github-action@v1.27
+        with:
+          channel-id: ${{ vars.SLACK_RETAIL_PROD_CHANNEL_ID }}
+          payload: |
+            {
+              "text": "PROD retail deploy ${{ job.status }} - tag=${{ github.ref_name }} - sha=${{ github.sha }} - approver=${{ github.triggering_actor }} - rollback-point=${{ env.PREVIOUS_SHA }}"
+            }
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

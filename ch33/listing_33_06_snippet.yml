@@ -1,0 +1,27 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.6 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+- task_key: validate_bronze_orders
+  depends_on: [{task_key: ingest_bronze}]
+  python_wheel_task:
+    package_name: retail_platform         # must match the wheel's distribution name
+    entry_point:  validate_schema         # a console-script entry in pyproject.toml
+    parameters:
+      - "--table"
+      - "main.retail.bronze_orders"
+      - "--contract"
+      - "/Workspace/Shared/retail_platform/contracts/orders.json"
+  libraries:
+    - whl: /Workspace/Shared/wheels/retail_platform-2.1.0-py3-none-any.whl
+  new_cluster:
+    spark_version:      16.4.x-scala2.13
+    node_type_id:       Standard_DS3_v2
+    num_workers:        1
+    data_security_mode: SINGLE_USER
+
+# pyproject.toml fragment that defines the entry point:
+# [project.scripts]
+# validate_schema = "retail_platform.validate:main"

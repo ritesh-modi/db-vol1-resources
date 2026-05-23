@@ -1,0 +1,14 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.14 - Table-update trigger: Job fires when main.retail.gold_customer_ltv commits.
+#
+# Extracted from the chapter generator script.
+
+# Table-update trigger: Job fires when main.retail.gold_customer_ltv commits.
+trigger:
+  table_update:
+    table_names:
+      - main.retail.gold_customer_ltv
+    condition: ANY_UPDATED                # fire on ANY commit (vs ALL_UPDATED)
+    min_time_between_triggers_seconds: 60 # debounce: at most one fire per minute
+    wait_after_last_change_seconds: 30    # settle: wait 30 s after last commit

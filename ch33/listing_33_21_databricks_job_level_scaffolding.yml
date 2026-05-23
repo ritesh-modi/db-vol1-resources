@@ -1,0 +1,25 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.21 - databricksthe Job-level scaffolding.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml: the Job-level scaffolding.
+resources:
+  jobs:
+    retail_nightly_pipeline:
+      name: retail-nightly-pipeline
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: "Europe/London"
+        pause_status: UNPAUSED
+      run_as:
+        service_principal_name: sp-retail-etl-prod
+      timeout_seconds: 14400
+      parameters:
+        - name: run_date
+          default: "{{job.start_time.iso_date}}"
+        - name: region
+          default: "ALL"
+        - name: pii_threshold
+          default: "0"

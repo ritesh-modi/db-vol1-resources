@@ -1,0 +1,34 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.23 - extracted listing
+#
+# Fragment: paste this list under a job's `tasks:` key in your
+# databricks.yml bundle file. Indentation has been normalized so
+# the fragment parses standalone as YAML.
+
+- task_key: refresh_dashboards
+  depends_on: [{task_key: quality_check}]
+  run_if: ALL_SUCCESS
+  notebook_task:
+    notebook_path: /Workspace/retail/ops/refresh_dashboards
+    base_parameters:
+      dashboard_ids: "retail-ltv,retail-revenue"
+  new_cluster:
+    spark_version: 16.4.x-scala2.13
+    node_type_id:  Standard_DS3_v2
+    num_workers:   1
+    data_security_mode: SINGLE_USER
+
+- task_key: alert_oncall
+  depends_on: [{task_key: quality_check}]
+  run_if: AT_LEAST_ONE_FAILED
+  notebook_task:
+    notebook_path: /Workspace/retail/ops/post_pagerduty
+    base_parameters:
+      severity: "critical"
+      message:  "Retail nightly quality check failed for {{job.parameters.run_date}}"
+  new_cluster:
+    spark_version: 16.4.x-scala2.13
+    node_type_id:  Standard_DS3_v2
+    num_workers:   1
+    data_security_mode: SINGLE_USER

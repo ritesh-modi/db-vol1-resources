@@ -1,0 +1,36 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.1 - databricksjob fragment: a one-task nightly Job.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml job fragment: a one-task nightly Job.
+resources:
+  jobs:
+    retail_nightly_summary:
+      name: retail-nightly-summary
+
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"        # 02:00 every day
+        timezone_id: "Europe/London"
+        pause_status: UNPAUSED
+
+      run_as:
+        service_principal_name: sp-retail-etl-prod   # Chapter 27 identity
+
+      timeout_seconds: 3600                          # 1 hour hard limit
+
+      tasks:
+        - task_key: compute_summary
+          notebook_task:
+            notebook_path: /Workspace/retail/etl/nightly_summary
+            base_parameters:
+              run_date: "{{job.start_time.iso_date}}"
+          new_cluster:
+            spark_version:         16.4.x-scala2.13
+            node_type_id:          Standard_DS3_v2
+            runtime_engine:        PHOTON
+            num_workers:           4
+            data_security_mode:    SINGLE_USER
+          max_retries: 2
+          retry_on_timeout: false

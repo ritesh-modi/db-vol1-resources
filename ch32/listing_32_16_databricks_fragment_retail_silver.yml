@@ -1,0 +1,23 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 32, Listing 32.16 - databricksfragment for the retail silver + gold pipeline.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml fragment for the retail silver + gold pipeline.
+resources:
+  pipelines:
+    retail_silver_gold:
+      name: retail-silver-gold
+      development: false                              # prod mode in prod target
+      continuous: false
+      trigger: {interval: "30 minutes"}               # 30-minute cadence
+      target: main.retail                             # tables land under main.retail.*
+      serverless: true
+      run_as:
+        service_principal_name: sp-retail-etl-prod
+      queued:
+        enabled: true
+        max_queue_size: 3
+      libraries:
+        - notebook: {path: ./pipelines/retail_silver_gold.py}

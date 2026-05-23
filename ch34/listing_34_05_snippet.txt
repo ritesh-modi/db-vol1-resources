@@ -1,0 +1,32 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 34, Listing 34.5 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+retail-analytics/
+|-- databricks.yml              # bundle definition (the subject of this chapter)
+|-- README.md                   # what this bundle does, how to deploy
+|-- .gitignore                  # excludes .databrickscfg, .env, .venv/, __pycache__
+|-- requirements.txt            # Python deps for local dev and bundle artifacts
+|-- src/
+|   |-- notebooks/              # notebooks deployed as workspace files
+|   |   |-- retail_nightly/
+|   |   |   |-- ingest_bronze.py
+|   |   |   |-- clean_silver.py
+|   |   |   |-- aggregate_gold.py
+|   |   |   |-- refresh_dashboards.py
+|   |   |-- quality/
+|   |       |-- quality_check.sql
+|   |-- retail/                 # importable Python package for unit-testable code
+|       |-- __init__.py
+|       |-- transformations.py  # pure-functional data transforms used by notebooks
+|       |-- schemas.py          # shared Delta schemas
+|-- tests/                      # pytest unit tests (Chapter 35 wires these into CI)
+|   |-- test_transformations.py
+|   |-- test_schemas.py
+|-- docs/
+|   |-- architecture.md         # diagrams, data-flow explanations
+|-- .github/
+|   |-- workflows/
+|       |-- ci.yml              # GitHub Actions workflow (Chapter 35)

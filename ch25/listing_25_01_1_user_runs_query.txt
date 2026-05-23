@@ -1,0 +1,44 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 25, Listing 25.1 - 1. User runs a query.
+#
+# Extracted from the chapter generator script.
+
+# 1. User runs a query.
+#    SELECT * FROM main.retail.raw_orders LIMIT 100
+#
+# 2. Spark parser + UC catalog extension produce an unresolved relation.
+#    UnresolvedRelation(main.retail.raw_orders)
+#
+# 3. UC looks up the table metadata in the metastore.
+#    metadata = metastore.lookup(name="main.retail.raw_orders", caller=user)
+#    -> returns: format=Delta,
+#                path=abfss://landing@retailcodata.dfs.core.windows.net/retail/landing/orders/
+#                external_location=ext_retail_landing
+#                storage_credential=cred_retail_prod_adls
+#
+# 4. UC verifies the caller has SELECT on raw_orders AND
+#    at least implied READ FILES on ext_retail_landing.
+#    (inherited via the table grant; no separate READ FILES grant needed)
+#
+# 5. UC asks Microsoft Entra ID to vend a short-lived OAuth access token.
+#    token = entra.get_token_for_managed_identity(
+#        identity=cred_retail_prod_adls.managed_identity_id,
+#        resource="https://storage.azure.com/",
+#        scope_restriction="abfss://landing@retailcodata.dfs.core.windows.net/retail/landing/orders/",
+#        duration=3600,
+#    )
+#
+# 6. UC returns the token + the path to the cluster.
+#    cluster.adls_credentials_for_this_query = token
+#
+# 7. Spark reads the Parquet files using the vended token.
+#    files = adls_client(token).list_paths("abfss://landing@retailcodata.dfs.core.windows.net/retail/landing/orders/")
+#    for f in files:
+#        rows += parquet.read(f, credentials=token)
+#
+# 8. UC logs the access event to system.access.audit automatically.
+#    audit.record(who=user, what="SELECT main.retail.raw_orders",
+#                 when=now, path="abfss://...", bytes_read=...)
+#
+# 9. Token expires one hour later. No credential ever touched user code.

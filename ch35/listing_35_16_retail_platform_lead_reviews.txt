@@ -1,0 +1,13 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 35, Listing 35.16 - @retail-platform-lead reviews on GitHub, leaves two suggestions:
+#
+# Extracted from the chapter generator script.
+
+# @retail-platform-lead reviews on GitHub, leaves two suggestions:
+#   1. "Add a null-check on the customer_id aggregation."
+#   2. "The LTV window should be 365 days, not 180, per the analyst's spec."
+# The engineer pushes two follow-up commits. pr-validate.yml re-runs on each
+# push; the concurrency group cancels the previous run and starts fresh. All
+# checks green. @retail-platform-lead approves.
+gh pr merge 1847 --squash --delete-branch

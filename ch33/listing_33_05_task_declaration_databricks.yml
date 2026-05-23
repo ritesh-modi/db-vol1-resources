@@ -1,0 +1,36 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.5 - Task declaration in databricks
+#
+# Extracted from the chapter generator script.
+
+# Task declaration in databricks.yml
+- task_key: rewrite_partition
+  spark_python_task:
+    python_file: ./src/retail/rewrite_partition.py
+    parameters:
+      - "{{job.parameters.source_table}}"
+      - "{{job.parameters.target_table}}"
+      - "{{job.parameters.run_date}}"
+  new_cluster:
+    spark_version:      16.4.x-scala2.13
+    node_type_id:       Standard_DS3_v2
+    num_workers:        4
+    runtime_engine:     PHOTON
+    data_security_mode: SINGLE_USER
+  max_retries: 1
+  timeout_seconds: 1800
+
+# The script itself (src/retail/rewrite_partition.py):
+# import sys
+# from pyspark.sql import SparkSession
+# from pyspark.sql.functions import col
+#
+# def main():
+#     source, target, run_date = sys.argv[1], sys.argv[2], sys.argv[3]
+#     spark = SparkSession.builder.getOrCreate()
+#     df = spark.read.table(source).filter(col('order_date') == run_date)
+#     df.dropDuplicates(['order_id']).write.mode('overwrite').saveAsTable(target)
+#
+# if __name__ == "__main__":
+#     main()

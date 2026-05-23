@@ -1,0 +1,33 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 37, Listing 37.13 - .github/workflows/metrics-reconcile(abridged)
+#
+# Extracted from the chapter generator script.
+
+# .github/workflows/metrics-reconcile.yml (abridged)
+# Daily at 05:30 UTC: reconcile every certified retail metric against
+# an independent source. Alert on divergence.
+
+name: metrics reconcile
+on:
+  schedule: [{cron: "30 5 * * *"}]
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id:       ${{ secrets.AZURE_CLIENT_ID_PROD }}
+          tenant-id:       ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+      - name: Fire reconciliation Job
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_PROD }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: databricks jobs run-now --job-id ${{ vars.RETAIL_METRICS_RECONCILE_JOB_ID }} --wait
+
+# The Job itself runs the reconciliation query from Section 37.7 for each
+# metric and writes a row to ops.metric_reconciliation_log. A second task
+# emits a Slack message if any metric's divergence exceeded threshold.

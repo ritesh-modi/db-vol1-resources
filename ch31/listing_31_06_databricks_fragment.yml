@@ -1,0 +1,30 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 31, Listing 31.6 - databricksfragment.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml fragment.
+resources:
+  pipelines:
+    retail_postgres_cdc:
+      name: retail-postgres-cdc
+      serverless: true
+      target: main.retail.bronze_cdc
+      libraries:
+        - notebook: {path: ./pipelines/postgres_cdc.py}
+
+  connections:
+    retail_ops_postgres:
+      name: retail_ops_postgres
+      connection_type: POSTGRESQL
+      options:
+        host: retail-ops.postgres.database.azure.com
+        port: "5432"
+        database: retail
+        user: cdc_reader
+        password: "{{secrets/prod-postgres/cdc-reader-secret}}"
+        sslmode: "require"
+        # CDC-specific options:
+        cdc_replication_slot: "retail_ops_slot"
+        cdc_publication:      "retail_ops_pub"

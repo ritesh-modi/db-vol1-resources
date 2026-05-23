@@ -1,0 +1,43 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 35, Listing 35.4 - .github/workflows/deploy-staging(excerpt, showing the OIDC block)
+#
+# Extracted from the chapter generator script.
+
+# .github/workflows/deploy-staging.yml (excerpt, showing the OIDC block)
+
+name: Deploy retail bundle to staging
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write                # REQUIRED for OIDC JWT generation
+  contents: read
+
+jobs:
+  deploy:
+    name: bundle deploy --target staging
+    runs-on: ubuntu-latest
+    environment: staging          # must match the federated credential's subject
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure OIDC login
+        uses: azure/login@v2
+        with:
+          client-id:       ${{ secrets.AZURE_CLIENT_ID_STAGING }}
+          tenant-id:       ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install Databricks CLI
+        run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Deploy bundle
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_STAGING }}
+          DATABRICKS_AUTH_TYPE: azure-cli           # reuse the session azure/login established
+        run: |
+          databricks bundle validate --target staging
+          databricks bundle deploy  --target staging

@@ -1,0 +1,38 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.22 - In the same Job resource, tasks list:
+#
+# Extracted from the chapter generator script.
+
+# In the same Job resource, tasks list:
+      tasks:
+        - task_key: ingest_bronze
+          notebook_task:
+            notebook_path: /Workspace/retail/etl/ingest_bronze
+            base_parameters:
+              run_date: "{{job.parameters.run_date}}"
+              region:   "{{job.parameters.region}}"
+          new_cluster:
+            spark_version:      16.4.x-scala2.13
+            node_type_id:       Standard_DS3_v2
+            num_workers:        4
+            runtime_engine:     PHOTON
+            data_security_mode: SINGLE_USER
+          max_retries: 2
+          timeout_seconds: 1800
+
+        - task_key: refresh_silver_gold
+          depends_on: [{task_key: ingest_bronze}]
+          pipeline_task:
+            pipeline_id:   "${resources.pipelines.retail_silver_gold.id}"
+            full_refresh:  false
+          max_retries: 1
+          timeout_seconds: 3600
+
+        - task_key: quality_check
+          depends_on: [{task_key: refresh_silver_gold}]
+          sql_task:
+            warehouse_id: "${resources.warehouses.retail_ops.id}"
+            query: {query_id: "${resources.queries.gold_sanity_check.id}"}
+          max_retries: 0
+          timeout_seconds: 300

@@ -1,0 +1,29 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 31, Listing 31.3 - databricksfragment. Declarative Automation Bundle (Ch 34).
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml fragment. Declarative Automation Bundle (Ch 34).
+resources:
+  pipelines:
+    retail_salesforce_ingest:
+      name: retail-salesforce-ingest
+      clusters:
+        - label: default
+          num_workers: 2
+      serverless: true                         # managed connectors run serverless
+      target: main.retail.bronze_salesforce    # target schema in UC
+      libraries:
+        - notebook:
+            path: ./pipelines/salesforce_ingest.py
+
+  connections:
+    retail_salesforce_prod:
+      name: retail_salesforce_prod             # UC Connection object (Ch 27)
+      connection_type: SALESFORCE
+      options:
+        host: retailco.my.salesforce.com
+        client_id: "${var.SALESFORCE_CLIENT_ID}"
+        client_secret: "{{secrets/prod-salesforce/client-secret}}"
+        api_version: "60.0"

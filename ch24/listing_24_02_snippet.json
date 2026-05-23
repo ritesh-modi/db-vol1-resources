@@ -1,0 +1,21 @@
+{
+  "name": "retail-ml-dev",
+  "tags": {
+    "team":        "retail-ml",
+    "cost_center": "ml-platform-dev",
+    "environment": "dev"
+  },
+  "binding": {
+    "users":  ["alice@retailco.com", "bob@retailco.com"],
+    "groups": ["retail-ml-devs"]
+  },
+  "enforcement": {
+    "monthly_usd_limit": 5000,
+    "action_on_limit":   "block_new_compute"
+  },
+  "compute_defaults": {
+    "autotermination_minutes":   30,
+    "max_allowed_cluster_size":  "Medium",
+    "require_photon":            false
+  }
+}

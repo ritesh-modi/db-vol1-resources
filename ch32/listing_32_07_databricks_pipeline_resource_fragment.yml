@@ -1,0 +1,21 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 32, Listing 32.7 - databricks, pipeline resource fragment.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml, pipeline resource fragment.
+resources:
+  pipelines:
+    retail_silver_pipeline:
+      name: retail-silver-pipeline
+      development: false          # production mode, the default for merged code
+      continuous: false
+      trigger: {interval: "10 minutes"}
+      target: main.retail.silver
+      serverless: true
+      libraries:
+        - notebook: {path: ./pipelines/silver_orders.py}
+
+# During feature development, override development: true from the CLI or via a dev target.
+# databricks bundle deploy --target dev sets development: true for every pipeline in the bundle.

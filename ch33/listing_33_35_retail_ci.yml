@@ -1,0 +1,40 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.35 - GitHub Actions: fires the Job after merge to main, waits, reports status.
+#
+# Extracted from the chapter generator script.
+
+# GitHub Actions: fires the Job after merge to main, waits, reports status.
+# .github/workflows/retail-ci.yml
+name: Retail CI
+on:
+  push:
+    branches: [main]
+permissions:
+  id-token: write       # OIDC to Entra (no long-lived secret needed)
+  contents: read
+jobs:
+  fire-retail-staging-job:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Azure OIDC login
+        uses: azure/login@v2
+        with:
+          client-id:       ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id:       ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Install Databricks CLI
+        run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+      - name: Fire Job and wait
+        env:
+          DATABRICKS_HOST:      ${{ secrets.DATABRICKS_HOST_STAGING }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: |
+          RUN_ID=$(databricks jobs run-now --job-id ${{ vars.RETAIL_JOB_ID }} \
+                     --job-parameters '{"run_date":"ci-test"}' --output json \
+                     | jq -r '.run_id')
+          echo "Started run_id=$RUN_ID"
+          # databricks jobs run-now supports --wait; use it so the workflow blocks
+          # until termination.
+          databricks jobs wait $RUN_ID

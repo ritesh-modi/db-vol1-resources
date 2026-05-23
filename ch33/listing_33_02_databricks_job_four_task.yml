@@ -1,0 +1,51 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.2 - databricksjob with four task types chained sequentially.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml job with four task types chained sequentially.
+resources:
+  jobs:
+    retail_nightly_v2:
+      name: retail-nightly-v2
+      run_as:
+        service_principal_name: sp-retail-etl-prod
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: "Europe/London"
+
+      tasks:
+        - task_key: ingest_bronze
+          notebook_task:
+            notebook_path: /Workspace/retail/etl/ingest_bronze
+            base_parameters: {run_date: "{{job.start_time.iso_date}}"}
+          new_cluster:
+            spark_version:      16.4.x-scala2.13
+            node_type_id:       Standard_DS3_v2
+            num_workers:        4
+            runtime_engine:     PHOTON
+            data_security_mode: SINGLE_USER
+
+        - task_key: refresh_silver_gold
+          depends_on: [{task_key: ingest_bronze}]
+          pipeline_task:
+            pipeline_id: "${resources.pipelines.retail_silver_gold.id}"
+            full_refresh: false
+
+        - task_key: quality_check
+          depends_on: [{task_key: refresh_silver_gold}]
+          sql_task:
+            warehouse_id: "${resources.warehouses.retail_ops.id}"
+            query:
+              query_id: "${resources.queries.gold_sanity_check.id}"
+          # quality_check passes if the query returns zero violations.
+
+        - task_key: notify_dashboard_team
+          depends_on: [{task_key: quality_check}]
+          run_if: ALL_SUCCESS                       # only if every prior task succeeded
+          notebook_task:
+            notebook_path: /Workspace/retail/ops/post_slack
+            base_parameters:
+              channel: "#retail-data-ops"
+              message: "Nightly retail pipeline succeeded for {{job.start_time.iso_date}}"

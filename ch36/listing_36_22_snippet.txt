@@ -1,0 +1,15 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 36, Listing 36.22 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+(spark.readStream
+       .format("cloudFiles")
+       .option("cloudFiles.format", "json")
+       .option("cloudFiles.maxFilesPerTrigger",  500)        # cap on count
+       .option("cloudFiles.maxBytesPerTrigger", "2g")        # cap on bytes
+       .load("abfss://retail@store.dfs.core.windows.net/events/")
+       .writeStream
+       .trigger(processingTime="30 seconds")
+       .toTable("bronze_events"))

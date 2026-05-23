@@ -1,0 +1,39 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.34 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+resources:
+  jobs:
+    retail_nightly_shared:
+      name: retail-nightly-shared-cluster
+      run_as: {service_principal_name: sp-retail-etl-prod}
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: "Europe/London"
+
+      # Define the shared cluster once at the Job level.
+      job_clusters:
+        - job_cluster_key: shared_general
+          new_cluster:
+            spark_version:      16.4.x-scala2.13
+            node_type_id:       Standard_DS3_v2
+            num_workers:        4
+            runtime_engine:     PHOTON
+            data_security_mode: SINGLE_USER
+
+      tasks:
+        - task_key: ingest_bronze
+          notebook_task: {notebook_path: /Workspace/retail/etl/ingest_bronze}
+          job_cluster_key: shared_general               # reference, not new_cluster
+
+        - task_key: clean_silver
+          depends_on: [{task_key: ingest_bronze}]
+          notebook_task: {notebook_path: /Workspace/retail/etl/clean_silver}
+          job_cluster_key: shared_general               # same cluster
+
+        - task_key: aggregate_gold
+          depends_on: [{task_key: clean_silver}]
+          notebook_task: {notebook_path: /Workspace/retail/etl/aggregate_gold}
+          job_cluster_key: shared_general               # still same cluster

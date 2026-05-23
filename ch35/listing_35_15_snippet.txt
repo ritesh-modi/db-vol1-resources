@@ -1,0 +1,8 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 35, Listing 35.15 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+gh pr create --base main --title "feat: compute customer LTV in gold_orders" \
+    --body "Adds lifetime-value calculation to gold_orders. Closes DATA-4321."

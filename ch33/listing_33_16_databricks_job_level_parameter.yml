@@ -1,0 +1,36 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.16 - databricksJob-level parameter with a default template.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml: Job-level parameter with a default template.
+resources:
+  jobs:
+    retail_nightly_v3:
+      name: retail-nightly-v3
+
+      parameters:
+        - name: run_date
+          default: "{{job.start_time.iso_date}}"    # resolves at run time
+        - name: region
+          default: "ALL"
+
+      tasks:
+        - task_key: ingest_bronze
+          notebook_task:
+            notebook_path: /Workspace/retail/etl/ingest_bronze
+            base_parameters:
+              run_date: "{{job.parameters.run_date}}"
+              region:   "{{job.parameters.region}}"
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            node_type_id:  Standard_DS3_v2
+            num_workers:   4
+            data_security_mode: SINGLE_USER
+
+        - task_key: refresh_silver_gold
+          depends_on: [{task_key: ingest_bronze}]
+          pipeline_task:
+            pipeline_id: "${resources.pipelines.retail_silver_gold.id}"
+          # SDP pipelines read Job parameters via pipeline.conf references; see Ch 32.

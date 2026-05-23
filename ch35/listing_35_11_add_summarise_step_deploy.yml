@@ -1,0 +1,43 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 35, Listing 35.11 - Add a "summarise" step to deploy-prodthat runs post-deploy.
+#
+# Extracted from the chapter generator script.
+
+# Add a "summarise" step to deploy-prod.yml that runs post-deploy.
+
+      - name: Summarise deploy for Slack
+        id: summary
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_PROD }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: |
+          JOBS_JSON=$(databricks bundle summary --target prod --output json \
+              | jq -c '.resources.jobs | to_entries | map({name: .key, id: .value.id})')
+          echo "jobs_summary=${JOBS_JSON}" >> $GITHUB_OUTPUT
+          echo "Deployed jobs: ${JOBS_JSON}"
+
+      - name: Slack rich notification
+        if: always()
+        uses: slackapi/slack-github-action@v1.27
+        with:
+          channel-id: ${{ vars.SLACK_RETAIL_PROD_CHANNEL_ID }}
+          payload: |
+            {
+              "blocks": [
+                {"type": "header", "text": {"type": "plain_text", "text": "[PROD] retail deploy ${{ job.status }}"}},
+                {"type": "section", "fields": [
+                    {"type": "mrkdwn", "text": "*Tag:* ${{ github.ref_name }}"},
+                    {"type": "mrkdwn", "text": "*SHA:* `${{ github.sha }}`"},
+                    {"type": "mrkdwn", "text": "*Approver:* ${{ github.triggering_actor }}"},
+                    {"type": "mrkdwn", "text": "*Rollback-to:* ${{ env.PREVIOUS_SHA }}"}
+                ]},
+                {"type": "section", "text": {"type": "mrkdwn", "text": "*Jobs deployed:* ${{ steps.summary.outputs.jobs_summary }}"}},
+                {"type": "actions", "elements": [
+                    {"type": "button", "text": {"type": "plain_text", "text": "View workflow run"},
+                     "url": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"}
+                ]}
+              ]
+            }
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

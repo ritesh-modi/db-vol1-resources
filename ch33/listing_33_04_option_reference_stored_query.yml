@@ -1,0 +1,19 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.4 - Option A: reference a stored query by id (query published separately in UC).
+#
+# Extracted from the chapter generator script.
+
+- task_key: quality_check
+  depends_on: [{task_key: refresh_silver_gold}]
+  sql_task:
+    warehouse_id: "${resources.warehouses.retail_ops.id}"
+    # Option A: reference a stored query by id (query published separately in UC).
+    query:
+      query_id: "${resources.queries.gold_sanity_check.id}"
+    # Option B: point at a .sql file in the bundle (version-controlled with the code).
+    # file:
+    #   path: ./sql/gold_sanity_check.sql
+    #   source: WORKSPACE
+  max_retries: 0
+  timeout_seconds: 300

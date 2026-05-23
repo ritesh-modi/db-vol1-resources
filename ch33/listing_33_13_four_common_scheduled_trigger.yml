@@ -1,0 +1,19 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.13 - Four common scheduled-trigger patterns in Quartz cron.
+#
+# Extracted from the chapter generator script.
+
+# Four common scheduled-trigger patterns in Quartz cron.
+schedule:
+  quartz_cron_expression: "0 0 2 * * ?"              # every day at 02:00
+  timezone_id: "Europe/London"
+
+# Every hour on the hour
+# quartz_cron_expression: "0 0 * * * ?"
+
+# Weekly on Monday at 06:00
+# quartz_cron_expression: "0 0 6 ? * MON"
+
+# Monthly on the 1st at 05:00
+# quartz_cron_expression: "0 0 5 1 * ?"

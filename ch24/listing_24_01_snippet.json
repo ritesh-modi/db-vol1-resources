@@ -1,0 +1,23 @@
+{
+  "cluster_name": "retail-dev-shared",
+  "spark_version": "16.4.x-scala2.13",          // Databricks Runtime 16.4 LTS
+  "node_type_id": "Standard_DS3_v2",            // Azure VM SKU (AWS/GCP differ)
+  "driver_node_type_id": "Standard_DS3_v2",
+  "num_workers": null,                          // null = autoscaling
+  "autoscale": {"min_workers": 2, "max_workers": 8},
+  "data_security_mode": "USER_ISOLATION",       // Standard (shared) mode
+  "runtime_engine": "PHOTON",                   // Photon on
+  "autotermination_minutes": 30,                // auto-stop after idle
+  "policy_id": "retail-dev-policy-001",         // enforced template
+  "custom_tags": {
+    "team": "retail",
+    "cost_center": "analytics-dev",
+    "environment": "dev"
+  },
+  "init_scripts": [
+    {"volumes": {"destination": "/Volumes/main/platform/init/install_otel.sh"}}
+  ],
+  "spark_conf": {
+    "spark.databricks.delta.preview.enabled": "true"
+  }
+}

@@ -1,0 +1,20 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.33 - Inside the retail_nightly_pipeline Job, add a final task that invokes ml_scoring.
+#
+# Extracted from the chapter generator script.
+
+# Inside the retail_nightly_pipeline Job, add a final task that invokes ml_scoring.
+- task_key: invoke_ml_scoring
+  depends_on: [{task_key: refresh_dashboards}]
+  run_if: ALL_SUCCESS
+  run_job_task:
+    job_id: "${resources.jobs.ml_scoring_nightly.id}"
+    job_parameters:
+      input_table: "main.retail.gold_customer_ltv"
+      model_version: "production"
+
+# The retail Job's overall status now reflects the ML Job's outcome too: if ML
+# fails, the retail Job is reported as failed at the invoke_ml_scoring task.
+# If the retail team does not want that coupling, use AT_LEAST_ONE_FAILED on
+# a dummy cleanup task to absorb the ML failure signal.

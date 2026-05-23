@@ -1,0 +1,14 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 28, Listing 28.4 - Trino catalog definition: etc/catalog/uc.properties
+#
+# Extracted from the chapter generator script.
+
+# Trino catalog definition: etc/catalog/uc.properties
+connector.name = iceberg
+iceberg.catalog.type = rest
+iceberg.rest-catalog.uri = https://adb-<workspace-id>.azuredatabricks.net/api/2.1/unity-catalog/iceberg-rest
+iceberg.rest-catalog.warehouse = main
+iceberg.rest-catalog.security = OAUTH2
+iceberg.rest-catalog.oauth2.credential = ${ENV:UC_OAUTH_TOKEN}
+iceberg.rest-catalog.oauth2.scope = https://azuredatabricks.net/.default

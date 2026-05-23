@@ -1,0 +1,35 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.19 - databricksJob-level notifications for success + failure.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml: Job-level notifications for success + failure.
+resources:
+  jobs:
+    retail_nightly_v4:
+      name: retail-nightly-v4
+      run_as: {service_principal_name: sp-retail-etl-prod}
+
+      email_notifications:
+        on_success:
+          - data-stakeholders@retailco.com
+        on_failure:
+          - retail-oncall@retailco.com
+        no_alert_for_skipped_runs: true        # do not email when a run is skipped
+
+      webhook_notifications:
+        on_failure:
+          - id: "${resources.notification_destinations.pagerduty_retail.id}"
+          # notification_destinations defined elsewhere in the bundle; Ch 34 covers.
+
+      # Duration threshold: warn the team if the run exceeds 2 hours,
+      # page the on-call if it exceeds 4 hours.
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 7200                       # 2 hours in seconds
+      timeout_seconds: 14400                  # 4 hours hard ceiling; Job-level
+
+      tasks: [...]

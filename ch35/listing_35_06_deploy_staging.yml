@@ -1,0 +1,83 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 35, Listing 35.6 - .github/workflows/deploy-staging
+#
+# Extracted from the chapter generator script.
+
+# .github/workflows/deploy-staging.yml
+# Fires on every push to main (including merge-commit pushes from PR merges).
+
+name: Deploy to staging
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-staging        # only one staging deploy at a time
+  cancel-in-progress: false    # let in-flight deploys finish
+
+jobs:
+
+  deploy-and-smoke-test:
+    name: bundle deploy --target staging
+    runs-on: ubuntu-latest
+    environment: staging
+    outputs:
+      sha: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure OIDC login
+        uses: azure/login@v2
+        with:
+          client-id:       ${{ secrets.AZURE_CLIENT_ID_STAGING }}
+          tenant-id:       ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install Databricks CLI
+        run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Validate
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_STAGING }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: databricks bundle validate --target staging
+
+      - name: Preview (log-only; makes the diff visible in CI output)
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_STAGING }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: databricks bundle deploy --target staging --preview
+
+      - name: Deploy
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_STAGING }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: databricks bundle deploy --target staging
+
+      - name: Smoke test, short integration run
+        env:
+          DATABRICKS_HOST:      ${{ vars.DATABRICKS_HOST_STAGING }}
+          DATABRICKS_AUTH_TYPE: azure-cli
+        run: |
+          # One task: does the Job fire and reach a SUCCESS state on a tiny partition?
+          databricks bundle run retail_nightly --target staging \
+              --params run_date=2026-01-01,region=SMOKE_TEST
+          # Exits non-zero if the bundle run does not reach SUCCESS.
+
+      - name: Slack notify QA
+        if: always()
+        uses: slackapi/slack-github-action@v1.27
+        with:
+          channel-id: ${{ vars.SLACK_RETAIL_QA_CHANNEL_ID }}
+          payload: |
+            {
+              "text": "Retail staging deploy ${{ job.status }} - sha=${{ github.sha }} - author=${{ github.actor }} - changes: ${{ github.event.head_commit.message }}"
+            }
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

@@ -1,0 +1,29 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 35, Listing 35.3 - One-time setup per (GitHub repo, workflow, environment) combination.
+#
+# Extracted from the chapter generator script.
+
+# One-time setup per (GitHub repo, workflow, environment) combination.
+# Run from a terminal with `az login` already done.
+
+# Variables for clarity.
+APP_ID="sp-retail-ci-staging-app-id"           # Entra app (SP) application id
+GITHUB_ORG="acme-corp"
+GITHUB_REPO="retail-analytics"
+GITHUB_ENV="staging"                            # GitHub Actions environment name
+CRED_NAME="github-${GITHUB_ORG}-${GITHUB_REPO}-${GITHUB_ENV}"
+
+# Add a federated credential to the Entra SP.
+az ad app federated-credential create \
+    --id "${APP_ID}" \
+    --parameters "{
+        \"name\":        \"${CRED_NAME}\",
+        \"issuer\":      \"https://token.actions.githubusercontent.com\",
+        \"subject\":     \"repo:${GITHUB_ORG}/${GITHUB_REPO}:environment:${GITHUB_ENV}\",
+        \"description\": \"GitHub Actions deploy-staging workflow\",
+        \"audiences\":   [\"api://AzureADTokenExchange\"]
+    }"
+
+# Verify.
+az ad app federated-credential list --id "${APP_ID}" --query "[].{name:name,subject:subject}"

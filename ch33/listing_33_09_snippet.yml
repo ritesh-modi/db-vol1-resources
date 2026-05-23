@@ -1,0 +1,23 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.9 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+- task_key: churn_score
+  depends_on: [{task_key: refresh_silver_gold}]
+  spark_jar_task:
+    main_class_name: com.retail.churn.DailyScore
+    parameters:
+      - "--run-date"
+      - "{{job.parameters.run_date}}"
+      - "--output-table"
+      - "main.retail.churn_scores"
+  libraries:
+    - jar: /Workspace/Shared/jars/churn-scorer-1.2.0.jar
+  new_cluster:
+    spark_version:      16.4.x-scala2.13    # MUST match the JAR's compiled Scala
+    node_type_id:       Standard_DS3_v2
+    num_workers:        2
+    runtime_engine:     STANDARD            # Photon does not accelerate JVM JARs
+    data_security_mode: SINGLE_USER

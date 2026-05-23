@@ -1,0 +1,23 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.3 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+- task_key: ingest_salesforce_accounts
+  notebook_task:
+    notebook_path: /Workspace/retail/etl/ingest_salesforce
+    base_parameters:
+      run_date:    "{{job.parameters.run_date}}"
+      api_version: "60.0"
+  libraries:
+    # Pin libraries declaratively rather than via %pip inside the notebook.
+    - pypi: {package: "simple-salesforce==1.12.6"}
+  new_cluster:
+    spark_version:      16.4.x-scala2.13
+    node_type_id:       Standard_DS3_v2
+    num_workers:        2
+    runtime_engine:     PHOTON
+    data_security_mode: SINGLE_USER
+  max_retries: 2
+  timeout_seconds: 1800

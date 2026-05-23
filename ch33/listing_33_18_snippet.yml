@@ -1,0 +1,16 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.18 - extracted listing
+#
+# Extracted from the chapter generator script.
+
+tasks:
+  - task_key: ingest_bronze
+    notebook_task:
+      notebook_path: /Workspace/retail/etl/ingest_bronze
+    new_cluster: {...}
+
+    max_retries: 3                      # up to 3 retries after the first attempt
+    min_retry_interval_millis: 60000    # 1 minute first backoff
+    retry_on_timeout: false             # do NOT retry after a timeout
+    timeout_seconds: 1800               # hard ceiling: 30 minutes per attempt

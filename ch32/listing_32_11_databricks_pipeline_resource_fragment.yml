@@ -1,0 +1,24 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 32, Listing 32.11 - databricks, pipeline resource fragment.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml, pipeline resource fragment.
+resources:
+  pipelines:
+    retail_silver_pipeline:
+      name: retail-silver-pipeline
+      continuous: false
+      trigger: {interval: "10 minutes"}
+      # Queue overlapping requests instead of rejecting them.
+      # max_queue_size sets the backlog depth before SDP starts rejecting new requests.
+      run_as:
+        service_principal_name: sp-retail-etl-prod
+      queued:
+        enabled: true
+        max_queue_size: 3
+      target: main.retail.silver
+      serverless: true
+      libraries:
+        - notebook: {path: ./pipelines/silver_orders.py}

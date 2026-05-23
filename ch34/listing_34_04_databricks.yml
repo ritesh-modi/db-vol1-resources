@@ -1,0 +1,58 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 34, Listing 34.4 - databricks
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml
+# Minimal bundle: one Job, two environments, one variable.
+
+bundle:
+  name: retail-analytics                      # bundle identity; appears in the UI
+
+variables:
+  catalog:                                    # input referenced below
+    description: "UC catalog to read and write in this bundle."
+    default: main_dev                         # overridden per target
+
+  notification_email:
+    description: "Where failure alerts go."
+    default: retail-team@corp.com
+
+targets:
+  dev:
+    mode: development                         # relaxed: adds user prefix to resource names
+    default: true                             # `bundle deploy` without --target uses dev
+    workspace:
+      host: https://adb-DEV_WORKSPACE.azuredatabricks.net
+
+  prod:
+    mode: production                          # strict: no name prefix, no hidden user-scope
+    workspace:
+      host: https://adb-PROD_WORKSPACE.azuredatabricks.net
+    run_as:
+      service_principal_name: sp-retail-etl-prod
+    variables:
+      catalog: main_prod                      # override the root default
+
+resources:
+  jobs:
+    retail_nightly:                           # this key becomes the Job's logical name
+      name: retail-nightly-pipeline           # human-readable name in the Jobs UI
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: "Europe/London"
+      email_notifications:
+        on_failure: ["${var.notification_email}"]
+      tasks:
+        - task_key: refresh_gold
+          notebook_task:
+            notebook_path: /notebooks/retail_nightly/refresh_gold.py
+            base_parameters:
+              catalog: ${var.catalog}         # pulls dev or prod value per target
+          new_cluster:
+            spark_version:      16.4.x-scala2.13
+            node_type_id:       Standard_DS3_v2
+            num_workers:        4
+            runtime_engine:     PHOTON
+            data_security_mode: SINGLE_USER

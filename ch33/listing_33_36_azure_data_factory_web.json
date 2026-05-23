@@ -1,0 +1,16 @@
+{
+  "name": "FireRetailJob",
+  "type": "WebActivity",
+  "typeProperties": {
+    "url": "https://adb-<workspace>.azuredatabricks.net/api/2.1/jobs/run-now",
+    "method": "POST",
+    "authentication": {
+      "type": "MSI"
+    },
+    "headers": { "Content-Type": "application/json" },
+    "body": {
+      "job_id": 123456789,
+      "job_parameters": { "run_date": "@formatDateTime(utcnow(),'yyyy-MM-dd')" }
+    }
+  }
+}

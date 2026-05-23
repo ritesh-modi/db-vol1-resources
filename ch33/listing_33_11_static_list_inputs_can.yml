@@ -1,0 +1,35 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.11 - Static list of inputs. Can also be a JSON string from an upstream task's values.
+#
+# Extracted from the chapter generator script.
+
+- task_key: ingest_by_region
+  depends_on: [{task_key: initialize_run}]
+  for_each_task:
+    # Static list of inputs. Can also be a JSON string from an upstream task's values.
+    inputs: ["EMEA", "APAC", "AMER"]
+    concurrency: 3                         # run all three in parallel
+    task:
+      task_key: ingest_region
+      notebook_task:
+        notebook_path: /Workspace/retail/etl/ingest_region
+        base_parameters:
+          region:    "{{input}}"            # {{input}} is the current iteration value
+          run_date:  "{{job.parameters.run_date}}"
+      new_cluster:
+        spark_version:      16.4.x-scala2.13
+        node_type_id:       Standard_DS3_v2
+        num_workers:        2
+        data_security_mode: SINGLE_USER
+      max_retries: 1
+      timeout_seconds: 1800
+
+# Dynamic variant: the list comes from an upstream task's taskValues.
+# - task_key: compute_regions
+#   notebook_task: ...  # writes dbutils.jobs.taskValues.set('region_list', ['EMEA','APAC'])
+# - task_key: ingest_by_region
+#   depends_on: [{task_key: compute_regions}]
+#   for_each_task:
+#     inputs: "{{tasks.compute_regions.values.region_list}}"
+#     ...

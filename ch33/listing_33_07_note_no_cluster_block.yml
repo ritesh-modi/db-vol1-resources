@@ -1,0 +1,14 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 33, Listing 33.7 - NOTE: no new_cluster block. SDP owns its own compute.
+#
+# Extracted from the chapter generator script.
+
+- task_key: refresh_silver_gold
+  depends_on: [{task_key: ingest_bronze}]
+  pipeline_task:
+    pipeline_id:  "${resources.pipelines.retail_silver_gold.id}"
+    full_refresh: false   # true forces a full recompute; use for corruption recovery
+  # NOTE: no new_cluster block. SDP owns its own compute.
+  max_retries:  1
+  timeout_seconds: 3600

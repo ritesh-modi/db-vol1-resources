@@ -1,0 +1,28 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 32, Listing 32.6 - databricks, pipeline resource fragment.
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml, pipeline resource fragment.
+resources:
+  pipelines:
+    retail_silver_pipeline:
+      name: retail-silver-pipeline
+      continuous: false              # triggered mode, the 2026 default
+      trigger:
+        interval: "10 minutes"       # wake up every 10 minutes
+      target: main.retail.silver
+      serverless: true               # SDP runs on serverless compute
+      libraries:
+        - notebook:
+            path: ./pipelines/silver_orders.py
+
+    retail_bronze_pipeline:
+      name: retail-bronze-pipeline
+      continuous: true               # always-on for low-latency bronze
+      target: main.retail.bronze
+      serverless: true
+      libraries:
+        - notebook:
+            path: ./pipelines/bronze_ingest.py

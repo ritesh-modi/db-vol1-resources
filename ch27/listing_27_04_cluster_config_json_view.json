@@ -1,0 +1,24 @@
+# DEPLOY WITH: POST as payload to the matching Databricks REST API endpoint
+#
+# Cluster config (JSON view or Declarative Automation Bundle):
+{
+  "spark_conf": {
+    "spark.jdbc.url":      "jdbc:postgresql://retail-db.postgres.database.azure.com:5432/retail",
+    "spark.jdbc.user":     "etl_service",
+    "spark.jdbc.password": "{{secrets/prod-sp/postgres-etl-password}}"
+  }
+}
+
+# At cluster start, Databricks resolves {{secrets/prod-sp/postgres-etl-password}}
+# by fetching the value from the scope. Code that reads spark.conf.get(...) gets
+# the real password:
+#
+#   pwd = spark.conf.get("spark.jdbc.password")
+#   df = spark.read.format("jdbc") \
+#       .option("url", spark.conf.get("spark.jdbc.url")) \
+#       .option("user", spark.conf.get("spark.jdbc.user")) \
+#       .option("password", pwd) \
+#       .option("dbtable", "orders").load()
+#
+# The cluster log shows spark.jdbc.password = [REDACTED]. The password is in
+# memory inside the driver; it never appears in a log or a config file.

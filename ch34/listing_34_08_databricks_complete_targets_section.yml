@@ -1,0 +1,55 @@
+# DEPLOY WITH: databricks bundle deploy --target dev   # or merge into your CI workflow
+#
+# Chapter 34, Listing 34.8 - databricks(complete targets section)
+#
+# Extracted from the chapter generator script.
+
+# databricks.yml (complete targets section)
+
+variables:
+  catalog:           { default: main_dev }
+  run_as_sp:         { default: "" }                  # empty for dev; SP name for staging/prod
+  notification_email: { default: retail-dev@corp.com }
+  warehouse_id:      { default: 01ef4b12ab34cd56 }   # dev SQL warehouse
+  num_workers:       { default: 2 }                  # dev is small
+
+targets:
+
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-DEV_WORKSPACE.azuredatabricks.net
+
+  staging:
+    mode: production
+    workspace:
+      host: https://adb-STAGING_WORKSPACE.azuredatabricks.net
+    run_as:
+      service_principal_name: sp-retail-etl-staging
+    variables:
+      catalog:            main_staging
+      run_as_sp:          sp-retail-etl-staging
+      notification_email: retail-qa@corp.com
+      warehouse_id:       02ef4b12ab34cd56
+      num_workers:        2                          # staging still small
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-PROD_WORKSPACE.azuredatabricks.net
+    run_as:
+      service_principal_name: sp-retail-etl-prod
+    variables:
+      catalog:            main_prod
+      run_as_sp:          sp-retail-etl-prod
+      notification_email: retail-oncall@corp.pagerduty.com
+      warehouse_id:       03ef4b12ab34cd56
+      num_workers:        8                          # production sizes up
+    resources:
+      jobs:
+        retail_nightly:
+          # Production override: add a PagerDuty webhook on failure, keep email.
+          webhook_notifications:
+            on_failure:
+              - id: ${var.pagerduty_webhook_id}

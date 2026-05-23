@@ -1,0 +1,19 @@
+# DEPLOY WITH: reference / directory layout only; no runtime action
+#
+# Chapter 31, Listing 31.10 - Override inference on specific columns.
+#
+# Extracted from the chapter generator script.
+
+# Override inference on specific columns.
+(spark.readStream
+    .format("cloudFiles")
+    .option("cloudFiles.format",                "csv")
+    .option("cloudFiles.schemaLocation",        schema_loc)
+    .option("cloudFiles.inferColumnTypes",      "true")
+    .option("cloudFiles.schemaHints",
+            "order_date DATE, total_amount DECIMAL(18,2), promo_code STRING")
+    ...
+    .load(landing))
+
+# The three named columns land with the declared types.
+# Every other column is inferred as before.
